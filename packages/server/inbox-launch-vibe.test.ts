@@ -285,44 +285,14 @@ describe("Mistral Vibe through the launch engine, against the fake vibe-acp", ()
 });
 
 describe("Mistral Vibe host pieces", () => {
-  test("the spawn env keeps the person's names, drops Plannotator's and an outer Vibe shell's, and adds the model and approval policy picks", () => {
-    expect(vibeSpawnEnv({ PATH: "/bin", VIBE_HOME: "/h/.vibe", VIBE_SESSION: "1", VIBE_CLI: "rust", PLANNOTATOR_PORT: "1", MISTRAL_API_KEY: "k" }, "devstral-2", "smart-approve")).toEqual({
+  test("the spawn env keeps the person's names, drops Plannotator's and an outer Vibe shell's, and adds the model pick", () => {
+    expect(vibeSpawnEnv({ PATH: "/bin", VIBE_HOME: "/h/.vibe", VIBE_SESSION: "1", VIBE_CLI: "rust", PLANNOTATOR_PORT: "1", MISTRAL_API_KEY: "k" }, "devstral-2")).toEqual({
       PATH: "/bin",
       VIBE_HOME: "/h/.vibe",
       MISTRAL_API_KEY: "k",
       VIBE_ACTIVE_MODEL: "devstral-2",
-      VIBE_DEFAULT_APPROVAL_POLICY: "smart-approve",
     });
-    expect(vibeSpawnEnv({ PATH: "/bin" }, undefined, null)).toEqual({ PATH: "/bin" });
-  });
-
-  test("launch settings persist vibe_approval_policy and pass VIBE_DEFAULT_APPROVAL_POLICY on spawn", async () => {
-    const t = setup();
-    const save = await t.launch.route(
-      new Request("http://127.0.0.1/api/inbox/launch/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serverSession: "srv", vibe_approval_policy: "auto-approve" }),
-      }),
-      "/api/inbox/launch/settings",
-    );
-    expect(save!.status).toBe(200);
-    expect(((await save!.json()) as { launch: { vibe_approval_policy: string | null } }).launch.vibe_approval_policy).toBe("auto-approve");
-
-    const root = await t.send("Check policy env.");
-    await until("the session", () => t.store.message(root.id)!.launch!.session_ref);
-    expect(t.starts()[0]!.env.VIBE_DEFAULT_APPROVAL_POLICY).toBe("auto-approve");
-
-    const clear = await t.launch.route(
-      new Request("http://127.0.0.1/api/inbox/launch/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serverSession: "srv", vibe_approval_policy: null }),
-      }),
-      "/api/inbox/launch/settings",
-    );
-    expect(clear!.status).toBe(200);
-    expect(((await clear!.json()) as { launch: { vibe_approval_policy: string | null } }).launch.vibe_approval_policy).toBeNull();
+    expect(vibeSpawnEnv({ PATH: "/bin" }, undefined)).toEqual({ PATH: "/bin" });
   });
 
   test("the MCP server runs this Plannotator's `inbox mcp`, always with the data dir (Vibe passes it no XDG_DATA_HOME)", () => {

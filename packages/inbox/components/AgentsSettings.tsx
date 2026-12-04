@@ -10,7 +10,6 @@ import {
   type InboxNoteAgentId,
   type InboxOpenSession,
   type InboxToolHostId,
-  type InboxVibeApprovalPolicy,
 } from '@plannotator/core/inbox-types';
 import { inboxApi, type InboxLaunchSettings } from '../api';
 import { CURSOR_RULES_PLACE, noteCopiedByHand, noteWithoutMarkers } from '../agents';
@@ -30,14 +29,6 @@ import { INBOX_ORCA_MISSING_SETTINGS, INBOX_ORCA_NOT_HERE_SETTINGS, INBOX_ORCA_T
 
 /** The agents New message starts, as Settings names them in "Start new agents in". */
 const REX_LAUNCH_AGENTS = ['claude-code', 'pi', 'codex', 'opencode'];
-
-const VIBE_APPROVAL_OPTIONS: readonly { value: InboxVibeApprovalPolicy | null; label: string }[] = [
-  { value: null, label: 'Vibe default' },
-  { value: 'ask', label: 'Ask' },
-  { value: 'accept-edits', label: 'Accept edits' },
-  { value: 'smart-approve', label: 'Smart approve' },
-  { value: 'auto-approve', label: 'Auto approve' },
-];
 /** "Claude Code and Pi", "Codex, OpenCode and Pi". */
 const listWords = (names: readonly string[]) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
@@ -690,7 +681,7 @@ export function AgentsSettings({
   const [launchBusy, setLaunchBusy] = useState(false);
   // `rex_here` (and `rex_shared` with it), and T3 Code's `t3_here` and `t3_open`, come only from this pane's own read (the
   // window's settings model never asks): kept across the model's changes.
-  useEffect(() => setLaunchState((was) => (launch ? { ...launch, rex_here: was?.rex_here, rex_shared: was?.rex_shared, t3_here: was?.t3_here, t3_open: was?.t3_open, orca_here: was?.orca_here, orca_open: was?.orca_open, orca_old: was?.orca_old } : null)), [launch?.enabled, launch?.full_permissions, launch?.follows, launch?.needs_consent, launch?.bypass_off, launch?.own_mode, launch?.scratch_dir, launch?.settings_file, launch?.vibe_approval_policy]);
+  useEffect(() => setLaunchState((was) => (launch ? { ...launch, rex_here: was?.rex_here, rex_shared: was?.rex_shared, t3_here: was?.t3_here, t3_open: was?.t3_open, orca_here: was?.orca_here, orca_open: was?.orca_open, orca_old: was?.orca_old } : null)), [launch?.enabled, launch?.full_permissions, launch?.follows, launch?.needs_consent, launch?.bypass_off, launch?.own_mode, launch?.scratch_dir, launch?.settings_file]);
   // Shown: the switches as they stand now (full permissions never set: it follows the login shell, read again here).
   useEffect(() => {
     if (!launch) return;
@@ -842,46 +833,6 @@ export function AgentsSettings({
       setLaunchBusy(false);
     }
   };
-  const pickVibePolicy = async (next: InboxVibeApprovalPolicy | null) => {
-    if (!launchState || launchBusy || (launchState.vibe_approval_policy ?? null) === next) return;
-    setLaunchBusy(true);
-    setError(null);
-    try {
-      takeLaunch((await inboxApi.launchVibeApprovalPolicy(next)).launch);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setLaunchBusy(false);
-    }
-  };
-  const vibePolicyRow = launchState?.enabled ? (
-    <Row
-      k="Approval policy"
-      v={
-        <span className="ib-seg" role="group" aria-label="Approval policy for launched Mistral Vibe sessions">
-          {VIBE_APPROVAL_OPTIONS.map((opt) => {
-            const on = (launchState.vibe_approval_policy ?? null) === opt.value;
-            return (
-              <button
-                key={opt.value ?? 'default'}
-                type="button"
-                className="ib-seg-o"
-                aria-pressed={on}
-                data-on={on ? '' : undefined}
-                disabled={launchBusy}
-                onClick={() => void pickVibePolicy(opt.value)}
-                data-launch-vibe-policy={opt.value ?? 'default'}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </span>
-      }
-      sub="Applies to Vibe sessions started from New message (sets VIBE_DEFAULT_APPROVAL_POLICY without changing ~/.vibe/config.toml)."
-      data={{ 'data-launch-vibe-policy-row': launchState.vibe_approval_policy ?? 'default' }}
-    />
-  ) : null;
   const launchRow = launchState?.enabled ? (
     <Row
       k="Sessions you start"
@@ -1056,7 +1007,6 @@ export function AgentsSettings({
             {...((row.id === 'pi' || row.id === 'oh-my-pi') && piAndOmp ? { shared: SHARED_SWITCH_WORDS } : {})}
             {...(row.id === 'claude-code' && launchRow ? { extra: <>{launchRow}{launchState?.enabled && <LaunchSettingsFile launch={launchState} busy={launchBusy} onLaunch={takeLaunch} onError={setError} />}{scratchRow}</> } : {})}
             {...(row.id === 'codex' && row.detected ? { extra: <CodexAccountRow /> } : {})}
-            {...(row.id === 'mistral-vibe' && vibePolicyRow ? { extra: vibePolicyRow } : {})}
             {...(model.sessions && (row.id === 'claude-code' || row.id === 'pi' || row.id === 'opencode') && model.sessions[row.id] ? { sessions: model.sessions[row.id] } : {})}
           />
           {row.id === t3After && model.t3 && <T3AgentGroup t3={model.t3} />}

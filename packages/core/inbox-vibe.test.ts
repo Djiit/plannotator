@@ -5,7 +5,7 @@
  * launch token check (a record edited by hand).
  */
 import { describe, expect, test } from "bun:test";
-import { isInboxVibeApprovalPolicy, parseVibeModels, parseVibeVersion, vibeApprovalPolicyEnv, vibeModelEnv } from "./inbox-vibe";
+import { parseVibeModels, parseVibeVersion, vibeModelEnv } from "./inbox-vibe";
 
 describe("parseVibeVersion", () => {
   test("reads `vibe-acp -v` and `vibe --version`", () => {
@@ -56,18 +56,5 @@ describe("vibeModelEnv", () => {
     expect(vibeModelEnv("mistral-medium-latest")).toEqual({ VIBE_ACTIVE_MODEL: "mistral-medium-latest" });
     expect(vibeModelEnv(undefined)).toEqual({});
     expect(vibeModelEnv("-rm")).toEqual({});
-  });
-});
-
-describe("vibeApprovalPolicyEnv", () => {
-  test("valid policies go in as VIBE_DEFAULT_APPROVAL_POLICY; null, undefined or unknown values set nothing", () => {
-    for (const policy of ["ask", "accept-edits", "smart-approve", "auto-approve"] as const) {
-      expect(isInboxVibeApprovalPolicy(policy)).toBe(true);
-      expect(vibeApprovalPolicyEnv(policy)).toEqual({ VIBE_DEFAULT_APPROVAL_POLICY: policy });
-    }
-    expect(isInboxVibeApprovalPolicy("yolo")).toBe(false);
-    expect(isInboxVibeApprovalPolicy(null)).toBe(false);
-    expect(vibeApprovalPolicyEnv(null)).toEqual({});
-    expect(vibeApprovalPolicyEnv(undefined)).toEqual({});
   });
 });

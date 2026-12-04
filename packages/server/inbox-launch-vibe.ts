@@ -34,7 +34,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { findCli } from "@plannotator/shared/cli-lookup";
 import { envPathOf, pathFoldersOf } from "./env-path";
-import { INBOX_VIBE_HOST, INBOX_VIBE_LAUNCH_MIN_VERSION, INBOX_VIBE_NAME, INBOX_VIBE_SESSION_ENV, parseVibeModels, parseVibeVersion, vibeApprovalPolicyEnv, vibeModelEnv, type InboxLaunchRecord, type InboxVibeApprovalPolicy } from "@plannotator/core/inbox-types";
+import { INBOX_VIBE_HOST, INBOX_VIBE_LAUNCH_MIN_VERSION, INBOX_VIBE_NAME, INBOX_VIBE_SESSION_ENV, parseVibeModels, parseVibeVersion, vibeModelEnv, type InboxLaunchRecord } from "@plannotator/core/inbox-types";
 import { agentVersionRun, INBOX_MCP_SERVER_NAME, type AgentEnvironment } from "./inbox-agents";
 import { launchChoiceCache, type LaunchChoiceLists } from "./inbox-launch-choice";
 import { shellQuote, versionAtLeast } from "./inbox-launch-claude";
@@ -104,9 +104,9 @@ export function vibeSignedOut(code: number | null, message: string): boolean {
   return code === VIBE_AUTH_REQUIRED && /api.?key|auth|credential|sign.?in|log.?in/i.test(message);
 }
 
-/** The process env: the login env through the launch filter, and the picked model and approval policy. */
-export function vibeSpawnEnv(login: Readonly<LaunchEnv>, model: string | undefined, approvalPolicy?: InboxVibeApprovalPolicy | null): LaunchEnv {
-  return { ...launchSpawnEnv(login), ...vibeModelEnv(model), ...vibeApprovalPolicyEnv(approvalPolicy) };
+/** The process env: the login env through the launch filter, and the picked model. */
+export function vibeSpawnEnv(login: Readonly<LaunchEnv>, model: string | undefined): LaunchEnv {
+  return { ...launchSpawnEnv(login), ...vibeModelEnv(model) };
 }
 
 /**
@@ -435,7 +435,7 @@ export function createVibeLaunchHost(ctx: LaunchHostContext, options: { readyMs?
    * once the session is loaded on it (or it could not be). Nothing is spawned once `cancelled()`.
    */
   const spawnVibe = async (launch: InboxLaunchRecord, session: string, ref: string | null, login: Readonly<LaunchEnv>, cancelled: () => boolean): Promise<SpawnResult> => {
-    const env = vibeSpawnEnv(login.PATH ? login : ((await ctx.environment()).env as LaunchEnv), launch.model, ctx.config().vibeApprovalPolicy);
+    const env = vibeSpawnEnv(login.PATH ? login : ((await ctx.environment()).env as LaunchEnv), launch.model);
     const path = findVibeAcp(ctx.platform, env, launch.folder) ?? vibeAcpIn(await ctx.environment(), launch.folder);
     if (!path) return { ok: false, cancelled: false, missing: true, text: "vibe-acp is not on the login PATH.", output: "vibe-acp not found" };
     if (cancelled()) return { ok: false, cancelled: true, missing: false, text: "", output: "" };

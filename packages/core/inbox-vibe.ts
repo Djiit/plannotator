@@ -47,16 +47,3 @@ export function parseVibeModels(configOptions: unknown): Omit<InboxLaunchChoices
 export function vibeModelEnv(model: string | undefined): Record<string, string> {
   return inboxLaunchTokenOk(model) ? { VIBE_ACTIVE_MODEL: model } : {};
 }
-
-/** Built-in Mistral Vibe approval policies (`default_approval_policy` / `VIBE_DEFAULT_APPROVAL_POLICY`). */
-export const INBOX_VIBE_APPROVAL_POLICIES = ["ask", "accept-edits", "smart-approve", "auto-approve"] as const;
-export type InboxVibeApprovalPolicy = (typeof INBOX_VIBE_APPROVAL_POLICIES)[number];
-
-export function isInboxVibeApprovalPolicy(value: unknown): value is InboxVibeApprovalPolicy {
-  return typeof value === "string" && (INBOX_VIBE_APPROVAL_POLICIES as readonly string[]).includes(value);
-}
-
-/** The env that starts a Vibe session on the picked approval policy without writing `config.toml`. */
-export function vibeApprovalPolicyEnv(policy: InboxVibeApprovalPolicy | null | undefined): Record<string, string> {
-  return isInboxVibeApprovalPolicy(policy) ? { VIBE_DEFAULT_APPROVAL_POLICY: policy } : {};
-}

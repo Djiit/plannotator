@@ -57,7 +57,7 @@ if (s.gone) process.exit(127);
 if (args[0] === "--version" || args[0] === "-v") { process.stdout.write((s.version || "vibe-acp 3.1.3") + "\n"); process.exit(0); }
 
 const env = {};
-for (const name of ["HOME", "VIBE_HOME", "VIBE_ACTIVE_MODEL", "VIBE_DEFAULT_APPROVAL_POLICY", "LOGIN_ONLY", "VIBE_SESSION", "VIBE_CLI", "PLANNOTATOR_PORT", "PLANNOTATOR_DATA_DIR"]) if (process.env[name] !== undefined) env[name] = process.env[name];
+for (const name of ["HOME", "VIBE_HOME", "VIBE_ACTIVE_MODEL", "LOGIN_ONLY", "VIBE_SESSION", "VIBE_CLI", "PLANNOTATOR_PORT", "PLANNOTATOR_DATA_DIR"]) if (process.env[name] !== undefined) env[name] = process.env[name];
 let started = false;
 const logStart = () => { if (!started) { started = true; log({ event: "start", cwd: process.cwd(), env }); } };
 let stopped = false;

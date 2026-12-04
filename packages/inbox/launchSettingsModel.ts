@@ -1,5 +1,3 @@
-import type { InboxVibeApprovalPolicy } from '@plannotator/core/inbox-types';
-
 /** Settings → Agents: starting agents from New message (config.json `inboxLaunch`). Off, only `enabled` and a false `full_permissions`. */
 export interface InboxLaunchSettings {
   /** "Start agents from New message": on unless config.json `inboxLaunch.enabled` is false (off by default on Windows). */
@@ -8,8 +6,6 @@ export interface InboxLaunchSettings {
   unsupported?: boolean;
   /** "Start new sessions with full permissions": Claude Code starts in bypass mode (otherwise auto mode). */
   full_permissions: boolean;
-  /** Approval policy override for Inbox-launched Mistral Vibe sessions (`VIBE_DEFAULT_APPROVAL_POLICY`); null uses Vibe's own default. */
-  vibe_approval_policy?: InboxVibeApprovalPolicy | null;
   /** Never set by the person, and on because their Claude settings (`claude`) or their shell (`shell`) run Claude in bypass mode. */
   follows?: 'claude' | 'shell' | null;
   /** A launch starts in the person's own Claude default mode (not auto). */

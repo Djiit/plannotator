@@ -88,7 +88,6 @@ export { InboxApiError };
 import type { InboxSearchAnswer, InboxSearchFrom, InboxSearchGroupId, InboxSearchSort, InboxSearchStatus } from '@plannotator/core/inbox-search';
 import type {
   InboxAgentId,
-  InboxVibeApprovalPolicy,
   InboxAccountsRead,
   InboxAccountSwitch,
   InboxAccountSwitchTarget,
@@ -1648,7 +1647,6 @@ export const inboxApi = {
   codexAccount: () => get<{ account: InboxCodexAccount }>(inboxUrl('/codex/account')),
   launchSettingsRead: (ahead = false) => get<{ launch: InboxLaunchSettings }>(inboxUrl(ahead ? '/launch/settings?ahead=1' : '/launch/settings')),
   launchSettings: (fullPermissions: boolean) => post<{ launch: InboxLaunchSettings }>(inboxUrl('/launch/settings'), { full_permissions: fullPermissions }),
-  launchVibeApprovalPolicy: (policy: InboxVibeApprovalPolicy | null) => post<{ launch: InboxLaunchSettings }>(inboxUrl('/launch/settings'), { vibe_approval_policy: policy }),
   /** Settings → Agents' "Start agents from New message": writes config.json `inboxLaunch.enabled`; New message follows at once. */
   launchEnabled: (enabled: boolean) => post<{ launch: InboxLaunchSettings }>(inboxUrl('/launch/settings'), { enabled }),
   launchSettingsFile: (path: string | null) => post<{ launch: InboxLaunchSettings }>(inboxUrl('/launch/settings'), { settings_file: path }),
