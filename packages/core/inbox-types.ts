@@ -3232,6 +3232,7 @@ export type InboxAgentId =
   | "opencode"
   | "dsh"
   | "muse"
+  | "mistral-vibe"
   | "openclaw"
   | "hermes"
   | "antigravity"
@@ -3252,6 +3253,7 @@ export const INBOX_AGENT_IDS: readonly InboxAgentId[] = [
   "opencode",
   "dsh",
   "muse",
+  "mistral-vibe",
   "openclaw",
   "hermes",
   "antigravity",
@@ -3273,6 +3275,7 @@ export const INBOX_AGENT_LABELS: Readonly<Record<InboxAgentId, string>> = {
   opencode: "OpenCode",
   dsh: "DeepSeek Harness",
   muse: "Muse Code",
+  "mistral-vibe": "Mistral Vibe",
   openclaw: "OpenClaw",
   hermes: "Hermes Agent",
   antigravity: "Antigravity",
@@ -3359,8 +3362,8 @@ export function inboxInstallingText(agent: InboxAgentId): string {
 }
 
 /** The agents whose own instructions file can carry the Inbox note (packages/server/inbox-agent-notes.ts). */
-export type InboxNoteAgentId = "claude-code" | "codex" | "opencode" | "pi" | "gemini" | "qwen" | "cursor";
-export const INBOX_NOTE_AGENT_IDS: readonly InboxNoteAgentId[] = ["claude-code", "codex", "gemini", "qwen", "pi", "opencode", "cursor"];
+export type InboxNoteAgentId = "claude-code" | "codex" | "opencode" | "pi" | "gemini" | "qwen" | "cursor" | "mistral-vibe";
+export const INBOX_NOTE_AGENT_IDS: readonly InboxNoteAgentId[] = ["claude-code", "codex", "gemini", "qwen", "pi", "opencode", "cursor", "mistral-vibe"];
 
 /**
  * The agents whose note is written by itself, without asking (approval

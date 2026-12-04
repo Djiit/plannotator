@@ -30,6 +30,7 @@ export type HarnessId =
   | 'zed'
   | 'kiro'
   | 'muse'
+  | 'mistral-vibe'
   | 'jetbrains'
   | 'other';
 
@@ -60,6 +61,7 @@ export const HARNESSES: readonly Harness[] = [
   { id: 'zed', label: 'Zed' },
   { id: 'kiro', label: 'Kiro' },
   { id: 'muse', label: 'Muse Code' },
+  { id: 'mistral-vibe', label: 'Mistral Vibe' },
   { id: 'jetbrains', label: 'JetBrains' },
   { id: 'other', label: 'Other MCP client' },
 ];
@@ -320,6 +322,13 @@ export function harnessPanel(id: HarnessId, ctx: ConnectContext): HarnessPanel {
         artefacts: [{ kind: 'code', text: `muse mcp add ${SERVER} -- ${cmd}` }],
         note: "Run it in a terminal, then start a new Muse Code session in a folder Muse trusts: it starts MCP servers only there. Replies don't wake Muse Code: it reads them when it next checks the Inbox.",
       };
+    case 'mistral-vibe': {
+      const { command, args } = stdio(ctx);
+      return {
+        artefacts: [{ kind: 'code', text: shellLine(['vibe', 'mcp', 'add', SERVER, '--transport', 'stdio', '--command', command, ...args.flatMap((arg) => ['--arg', arg])]) }],
+        note: 'Run it in a terminal to add Plannotator Inbox to ~/.vibe/config.toml. Sessions started from New message wake on every reply; standalone Vibe CLI sessions read replies when they next check the Inbox.',
+      };
+    }
     case 'jetbrains':
       return {
         artefacts: [{ kind: 'code', text: mcpServersSnippet(ctx) }],

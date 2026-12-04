@@ -266,6 +266,7 @@ const TAB_GLYPHS: Partial<Record<string, string>> = {
 export function TabGlyph({ harness }: { harness: string }) {
   if (harness === 'codex') return <CodexIcon className="ib-tglyph ib-img" />;
   if (harness === 'muse') return <MuseIcon className="ib-tglyph ib-img" />;
+  if (harness === 'mistral-vibe') return <VibeIcon className="ib-tglyph ib-img" />;
   if (harness === 'hermes') return <HermesAgentIcon className="ib-tglyph" />;
   const d = TAB_GLYPHS[harness];
   if (!d) return null;

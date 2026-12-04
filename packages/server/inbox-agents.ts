@@ -477,6 +477,12 @@ export function codexHome(e: AgentEnvironment): string {
   if (value) return resolve(expandHome(value, e.homeDir));
   return join(e.homeDir, ".codex");
 }
+/** `$VIBE_HOME` (a relative one resolved against the working folder), else `~/.vibe`. */
+export function vibeHome(e: AgentEnvironment): string {
+  const value = e.env.VIBE_HOME?.trim();
+  if (value) return resolve(expandHome(value, e.homeDir));
+  return join(e.homeDir, ".vibe");
+}
 export function claudeConfigDir(e: AgentEnvironment): string {
   return envDir(e, "CLAUDE_CONFIG_DIR") ?? join(e.homeDir, ".claude");
 }
@@ -743,6 +749,36 @@ function classify(raw: RawEntry, ours: readonly (readonly string[])[], heuristic
 /** Codex's `plannotator-inbox` in config.toml (read only; `codex mcp` writes it). `ours`: the commands that count as ours. */
 export function readCodexEntry(path: string, ours: readonly (readonly string[])[] = [], heuristic = true): InboxEntryRead {
   return classify(rawCodexEntry(path), ours, heuristic);
+}
+
+/** Vibe's config.toml `[[mcp_servers]]` array, finding `name = "plannotator-inbox"`. */
+function rawVibeEntry(path: string, options?: RawReadOptions): RawEntry {
+  const searched = searchedFirst(path, options);
+  if (searched) return searched;
+  const read = readAgentFile(path, options?.maxBytes);
+  if (read.kind === "missing") return { kind: "absent" };
+  if (read.kind === "refused") return read.tooBig ? { kind: "unreadable", reason: read.reason, tooBig: true } : { kind: "unreadable", reason: read.reason };
+  let parsed: unknown;
+  try {
+    parsed = Bun.TOML.parse(read.text);
+  } catch {
+    return { kind: "unreadable", reason: "it is not valid TOML" };
+  }
+  const servers = at(parsed, ["mcp_servers"]);
+  if (!Array.isArray(servers)) return { kind: "absent" };
+  const entry = servers.find((item) => item && typeof item === "object" && !Array.isArray(item) && (item as Record<string, unknown>).name === INBOX_MCP_SERVER_NAME) as Record<string, unknown> | undefined;
+  if (!entry) return { kind: "absent" };
+  // Vibe accepts either `command = "plannotator inbox mcp"` (no args) or `command = "/path/to/plannotator", args = ["inbox", "mcp"]`.
+  if (typeof entry.command === "string" && !Array.isArray(entry.args) && /\s/.test(entry.command.trim())) {
+    const parts = entry.command.trim().split(/\s+/);
+    return { kind: "value", value: { ...entry, command: parts[0], args: parts.slice(1) } };
+  }
+  return { kind: "value", value: entry };
+}
+
+/** Vibe's `plannotator-inbox` in config.toml (read only; `vibe mcp` writes it). */
+export function readVibeEntry(path: string, ours: readonly (readonly string[])[] = [], heuristic = true): InboxEntryRead {
+  return classify(rawVibeEntry(path), ours, heuristic);
 }
 
 // ---------------------------------------------------------------------------
@@ -1619,6 +1655,22 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     way: async (e) => ({ kind: "json", keys: museKeys(museSettings(e)), json: MUSE_SETTINGS_RULES, entry: museMcpEntry }),
     file: (e) => museSettings(e),
     raw: (e, read) => rawJsonEntry(museSettings(e), museKeys(museSettings(e)), false, read),
+  },
+  {
+    id: "mistral-vibe",
+    detect: (e) => !!e.which("vibe") || !!e.which("vibe-acp") || existsSync(join(vibeHome(e), "config.toml")),
+    way: (e, probe) =>
+      cliWay(
+        e,
+        "vibe",
+        (cmd) => ["mcp", "add", NAME, "--transport", "stdio", "--command", cmd[0]!, ...cmd.slice(1).flatMap((arg) => ["--arg", arg])],
+        ["mcp", "remove", NAME],
+        INBOX_CONNECT_AGENT_TIMEOUT_MS,
+        probe === true,
+      ),
+    file: (e) => join(vibeHome(e), "config.toml"),
+    raw: (e, read) => rawVibeEntry(join(vibeHome(e), "config.toml"), read),
+    remove: { bin: "vibe", args: ["mcp", "remove", NAME] },
   },
   {
     id: "openclaw",

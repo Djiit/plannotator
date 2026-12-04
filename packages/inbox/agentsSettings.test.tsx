@@ -677,3 +677,29 @@ test.skipIf(!hasDom)('a local build of the extension in Oh My Pi is said on its 
   const el = mount(model({ agents: [tool('oh-my-pi', 'Oh My Pi', { reach: { kind: 'tool', on: true, state: 'connected', path: null, locked: false, reason: words } })] }));
   expect(rows(group(el, 'oh-my-pi'))[0]!.sub).toBe(words);
 });
+
+test.skipIf(!hasDom)('Mistral Vibe shows its approval policy picker when launch is on and saves picks to /launch/settings', async () => {
+  const vibe = mcp('mistral-vibe', 'Mistral Vibe', '~/.vibe/config.toml');
+  const launch: InboxLaunchSettings = { enabled: true, full_permissions: false, vibe_approval_policy: null };
+  const sent: unknown[] = [];
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body));
+      sent.push(body);
+      return new Response(JSON.stringify({ launch: { ...launch, vibe_approval_policy: body.vibe_approval_policy } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ launch }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as unknown as typeof fetch;
+
+  const el = mount(model({ agents: [vibe] }), launch);
+  const section = group(el, 'mistral-vibe');
+  expect(section.querySelector('[data-launch-vibe-policy-row]')).not.toBeNull();
+  const smartBtn = section.querySelector('[data-launch-vibe-policy="smart-approve"]') as HTMLButtonElement;
+  expect(smartBtn).not.toBeNull();
+  await act(async () => {
+    smartBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(sent).toEqual([{ vibe_approval_policy: 'smart-approve' }]);
+  expect(smartBtn.getAttribute('aria-pressed')).toBe('true');
+});

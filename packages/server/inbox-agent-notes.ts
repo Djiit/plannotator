@@ -71,6 +71,7 @@ import {
   displayPath,
   geminiDir,
   qwenDir,
+  vibeHome,
   openCodeConfigDir,
   inboxAgentReach,
   piAgentDir,
@@ -543,6 +544,10 @@ export function noteTarget(agent: InboxNoteAgentId, e: AgentEnvironment): NoteTa
     }
     case "qwen": {
       const file = join(qwenDir(e), contextFileName(join(qwenDir(e), "settings.json"), "QWEN.md"));
+      return { path: file, create: !exists(file), reason: null };
+    }
+    case "mistral-vibe": {
+      const file = join(vibeHome(e), "AGENTS.md");
       return { path: file, create: !exists(file), reason: null };
     }
   }
