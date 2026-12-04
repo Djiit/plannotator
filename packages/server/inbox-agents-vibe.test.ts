@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createAgentEnvironmentFor, inboxAgentReach, readVibeEntry, setInboxAgentReach, vibeHome } from "./inbox-agents";
+import { createAgentEnvironmentFor, inboxAgentReach, planInboxAgentRemoval, readVibeEntry, setInboxAgentReach, vibeHome } from "./inbox-agents";
 import { noteTarget } from "./inbox-agent-notes";
 
 const roots: string[] = [];
@@ -100,6 +100,25 @@ describe("Mistral Vibe in Settings -> Agents", () => {
     expect(readFileSync(logFile, "utf8")).toContain("mcp add plannotator-inbox --transport stdio --command /opt/plannotator --arg inbox --arg mcp");
 
     await setInboxAgentReach("mistral-vibe", false, opts);
+    expect(await inboxAgentReach("mistral-vibe", opts)).toMatchObject({ kind: "mcp", on: false, state: "off" });
+    expect(readFileSync(logFile, "utf8")).toContain("mcp remove plannotator-inbox");
+  });
+
+  test("turning off a hand-added plannotator-inbox entry removes it when toggled in Settings, while uninstall still leaves it alone", async () => {
+    const { home, env, dataDir, logFile } = envWithFakeVibe();
+    const opts = { dataDir, environment: env, selfCommand: ["/opt/plannotator"] };
+    writeFileSync(
+      join(home, ".vibe", "config.toml"),
+      `[[mcp_servers]]\nname = "plannotator-inbox"\ntransport = "stdio"\ncommand = "plannotator inbox mcp"\n`,
+    );
+
+    expect(await inboxAgentReach("mistral-vibe", opts)).toMatchObject({ kind: "mcp", on: true, state: "connected" });
+    // Uninstall never removes an unrecorded hand-added entry.
+    expect(planInboxAgentRemoval(dataDir, env, ["/opt/plannotator", "inbox", "mcp"]).items.filter((i) => i.agent === "mistral-vibe")).toHaveLength(0);
+
+    // Explicitly toggling the switch off in Settings removes the entry instead of snapping back on.
+    const err = await setInboxAgentReach("mistral-vibe", false, opts);
+    expect(err).toBeNull();
     expect(await inboxAgentReach("mistral-vibe", opts)).toMatchObject({ kind: "mcp", on: false, state: "off" });
     expect(readFileSync(logFile, "utf8")).toContain("mcp remove plannotator-inbox");
   });

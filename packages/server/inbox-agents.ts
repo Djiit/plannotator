@@ -2979,6 +2979,24 @@ export async function setInboxAgentReach(id: InboxAgentId, on: boolean, options:
     if (item) {
       const problem = await item.apply();
       if (problem) return problem;
+    } else {
+      // Uninstall skips entries not recorded as Plannotator-added, but an explicit Settings toggle off should still
+      // remove our own entry instead of silently snapping back on.
+      const raw = spec.raw(e);
+      if (raw !== null && classify(raw, ours, true).kind === "ours") {
+        const path = spec.file(e);
+        const json = jsonFileFor(id, path);
+        if (json && path) {
+          const result = writeJsonEntry(path, json.keys, undefined, ours, undefined, json.rules);
+          if (!result.ok) return result.reason;
+        } else if (spec.remove) {
+          const bin = e.which(spec.remove.bin);
+          if (!bin) return `${spec.remove.bin} is not on PATH; run \`${spec.remove.bin} ${spec.remove.args.join(" ")}\``;
+          const ran = await e.run([bin, ...spec.remove.args], { timeoutMs: INBOX_CONNECT_AGENT_TIMEOUT_MS });
+          if (ran.timedOut) return `${spec.remove.bin} mcp remove did not finish`;
+          if (ran.exitCode !== 0) return `${spec.remove.bin} mcp remove exited with code ${ran.exitCode}`;
+        }
+      }
     }
     // Entries a move left elsewhere go too; one that cannot stays recorded, so uninstall tries it again.
     const left: NonNullable<InboxAgentRecord["strays"]> = [];
