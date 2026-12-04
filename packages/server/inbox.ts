@@ -5447,6 +5447,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
           // message, compose and tags, until its record goes.
           qwenWake.noteToolCall(session);
           if (await qwenWake.wakes(INBOX_QWEN_HOST, session, meta)) await live.seenWakeOnly(session, INBOX_QWEN_HOST, args?.project_path);
+        } else if (session && (args?.agent_host === INBOX_VIBE_HOST || !args?.agent_host) && vibeWake.wakes(INBOX_VIBE_HOST, session)) {
+          await live.seenWakeOnly(session, INBOX_VIBE_HOST, args?.project_path);
         }
       }
     } catch {
@@ -5658,7 +5660,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     route: noteT3Route,
     ...options.t3Wake,
   });
-  offWakeStatus = (session) => codexWake.status(session) ?? qwenWake.status(session) ?? t3Wake.status(session) ?? antigravityWake.status(session);
+  offWakeStatus = (session) => codexWake.status(session) ?? qwenWake.status(session) ?? t3Wake.status(session) ?? antigravityWake.status(session) ?? vibeWake.status(session);
 
   const cloudAgents = createInboxCloudAgents({
     store,
@@ -7037,7 +7039,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
         if (typeof body?.session !== "string" || !body.session) return json({ error: "Name the session." }, 400);
         if (live.keepsOwnOff(body.session)) return json({ off: false, polls: true });
         const off = sessionsOff.refresh(body.session);
-        if (!off) for (const wake of [codexWake, qwenWake, t3Wake, antigravityWake]) void wake.sweep();
+        if (!off) for (const wake of [codexWake, qwenWake, t3Wake, antigravityWake, vibeWake]) void wake.sweep();
         return json({ off });
       }
       // `plannotator inbox link`: offer, link, unlink and list linked machines (inbox-machines.ts).

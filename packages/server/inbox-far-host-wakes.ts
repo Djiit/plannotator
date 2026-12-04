@@ -13,13 +13,13 @@
 
 import { isInboxCloudSession, type InboxCloudWake } from "@plannotator/core/inbox-cloud";
 import { SHIP_NOTE_WAKE_INSTRUCTION } from "@plannotator/core/inbox-pull-handoff";
-import { INBOX_ANTIGRAVITY_HOST, INBOX_CODEX_HOST, INBOX_QWEN_HOST, INBOX_T3_HOST, type InboxLine, type InboxMessage, type InboxThread } from "@plannotator/core/inbox-types";
+import { INBOX_ANTIGRAVITY_HOST, INBOX_CODEX_HOST, INBOX_QWEN_HOST, INBOX_T3_HOST, INBOX_VIBE_HOST, type InboxLine, type InboxMessage, type InboxThread } from "@plannotator/core/inbox-types";
 import type { InboxReplyCommand } from "@plannotator/shared/inbox/connection";
 import type { InboxStore } from "@plannotator/shared/inbox/store";
 import type { FarWake, InboxFarWakes } from "./inbox-far-wakes";
 
 /** The hosts whose sessions this Inbox wakes itself, each through a wake that reads the store given here. */
-export const FAR_WOKEN_HOSTS: ReadonlySet<string> = new Set([INBOX_CODEX_HOST, INBOX_QWEN_HOST, INBOX_T3_HOST, INBOX_ANTIGRAVITY_HOST]);
+export const FAR_WOKEN_HOSTS: ReadonlySet<string> = new Set([INBOX_CODEX_HOST, INBOX_QWEN_HOST, INBOX_T3_HOST, INBOX_ANTIGRAVITY_HOST, INBOX_VIBE_HOST]);
 
 /** A far wake as one of the store's person items: its reply's id, a waking tag for its session, never written anywhere. */
 export function farWakeItem(wake: FarWake): InboxMessage {

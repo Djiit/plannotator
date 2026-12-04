@@ -8,7 +8,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { InboxStore } from "@plannotator/shared/inbox/store";
+import { startInboxServer } from "./inbox";
 import type { LaunchDelivery } from "./inbox-launch-host";
 import { createInboxVibeWake } from "./inbox-vibe-wake";
 
@@ -118,5 +120,44 @@ describe("the Mistral Vibe wake", () => {
     await again.sweep();
     expect(calls).toEqual([]);
     expect(again.uncertain(A, item.id)).toBe(true);
+  });
+
+  test("a launched Vibe session that calls an MCP tool is live (woken) in taggable, while a standalone Vibe session stays mcp (not woken)", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "plannotator-vibe-live-"));
+    const projectDir = join(dataDir, "proj");
+    mkdirSync(projectDir, { recursive: true });
+    cleanup.push(() => rmSync(dataDir, { recursive: true, force: true }));
+    const server = await startInboxServer({ dataDir, port: 0, openBrowser: false, connectAgents: false });
+    cleanup.push(() => void server.stop());
+    const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.port}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${server.token}` } },
+    });
+    const client = new Client({ name: "vibe-test", version: "1.0.0" });
+    await client.connect(transport);
+    cleanup.push(() => void client.close());
+
+    const project = server.store.ensureProject({ name: "proj", root: projectDir });
+    const root = server.store.startPersonThread({
+      project_id: project.id,
+      body: "Start launched Vibe.",
+      to: { host: "mistral-vibe", session: A },
+      launch: { id: "lch_vibe_1", agent: "mistral-vibe", folder: projectDir, session: A, session_ref: "vibe-ref-1", started_at: new Date().toISOString() },
+      idempotency_key: "launch-root",
+    }).message;
+
+    await client.callTool({
+      name: "send_message",
+      arguments: { reply_to: root.id, body: "Launched reply.", project_path: projectDir, agent_session: A, agent_host: "mistral-vibe", agent_name: "Vibe" },
+    });
+    await client.callTool({
+      name: "send_message",
+      arguments: { reply_to: root.id, body: "Standalone reply.", project_path: projectDir, agent_session: B, agent_host: "mistral-vibe", agent_name: "Vibe" },
+    });
+
+    const taggable = (await (await fetch(`http://127.0.0.1:${server.port}/api/inbox/threads/${root.thread_id}/taggable`)).json()) as {
+      sessions: { session: string; host: string; kind: string; taggable: boolean }[];
+    };
+    expect(taggable.sessions.find((s) => s.session === A)).toMatchObject({ session: A, host: "mistral-vibe", kind: "live", taggable: true });
+    expect(taggable.sessions.find((s) => s.session === B)).toMatchObject({ session: B, host: "mistral-vibe", kind: "mcp" });
   });
 });
